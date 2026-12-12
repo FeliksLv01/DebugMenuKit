@@ -36,7 +36,8 @@ let package = Package(
         ),
         .testTarget(
             name: "DebugMenuKitTests",
-            dependencies: ["DebugMenuKit"]
+            dependencies: ["DebugMenuKit"],
+            swiftSettings: [.enableExperimentalFeature("SymbolLinkageMarkers")]
         ),
         .testTarget(
             name: "DebugMenuKitMacrosTests",

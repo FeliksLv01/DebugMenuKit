@@ -22,7 +22,6 @@ Add this repository as a package dependency and select the `DebugMenuKit` produc
 
 Targets expanding `@DebugMenuEntry` must enable `-enable-experimental-feature SymbolLinkageMarkers` in their Swift compiler flags.
 
-#
 ## Usage
 
 ```swift
@@ -54,7 +53,7 @@ Show the menu from the main actor:
 DebugMenu.show()
 ```
 
-`show()` automatically calls `registerAll()` and discovers all types annotated with `@DebugMenuEntry`. Conditional registrations can use `DebugMenu.register(NetworkDebugMenu.self)`.
+`show()` automatically calls `registerAll()` and discovers `@DebugMenuEntry` registrations in loaded images outside the dyld shared cache. Conditional registrations can use `DebugMenu.register(NetworkDebugMenu.self)`.
 
 ## Menu nodes
 
@@ -65,7 +64,14 @@ DebugMenu.show()
 - `DebugMenuSelection`: a single-choice option group.
 - `DebugMenuCheckboxGroup`: a multiple-choice option group.
 
-Use stable identifiers for items that are controlled externally or shared between modules. Groups with the same identifier under the same parent are merged; other duplicate identifiers are replaced by the later registration.
+## Menu order and migration to 0.1.0
+
+Remove the `sortOrder:` argument. Declare nodes in display order within each entry. Selection and checkbox groups keep their option order.
+
+- `@DebugMenuEntry` generates a key from the module, enclosing types and menu type at compile time. Automatic registration sorts once by ascending key, using the file ID to distinguish same-named private types. Titles and localization do not affect order.
+- Manual calls to `DebugMenu.register(_:)` append in call order. Use stable identifiers for external control and cross-module merging.
+- Ordinary groups with the same ID under one parent merge by appending new children. Other duplicates replace the existing node in place.
+- Entries built with older macros have no key and register first in scan order. Rebuild each module to adopt the new order.
 
 The control APIs return `Result` values:
 
@@ -88,8 +94,6 @@ import DebugMenuKit
 
 The main public API names such as `DebugMenu`, `DebugMenuItem`, and `DebugMenuNode` remain unchanged.
 
-
-
 ## License
 
 DebugMenuKit is released under the MIT License. See [LICENSE](LICENSE).
@@ -98,13 +102,11 @@ DebugMenuKit is released under the MIT License. See [LICENSE](LICENSE).
 
 ## Tests and releases
 
-This is a standard SwiftPM package: `Package.swift`, `Sources/` and `Tests/`. SwiftPM is the only supported integration, and macros compile from source. Historical versions remain unchanged.
-
-Automation uses Python 3.11+ standard library, Xcode and xcbeautify; no Ruby or Python packages are required.
+SwiftPM is the only supported integration. Macros build from source. Tests require Python 3.11+, Xcode, xcbeautify and an available iOS simulator.
 
 ```sh
 python3 Scripts/test.py macros
 python3 Scripts/test.py ios
 ```
 
-GitHub Actions runs host macro tests and iOS package tests on pull requests, main updates and version tags. Runtime tests include real macro expansion and automatic registration/database assertions. `xcodebuild` uses pipefail and xcbeautify; logs and xcresults are uploaded even on failure. New numeric version tags create a GitHub Release only after all CI jobs pass. Local release orchestration, CocoaPods and precompiled macro distribution have been removed.
+GitHub Actions checks macro expansion on macOS and tests automatic registration and menu behavior on an iOS simulator. Logs and xcresults are uploaded as artifacts. Numeric tags create a GitHub Release after both suites pass.

@@ -23,7 +23,6 @@ public final class DebugMenuNode {
 
     public let identifier: String
     public let kind: Kind
-    public let sortOrder: Int
 
     public var title: String {
         didSet {
@@ -45,7 +44,6 @@ public final class DebugMenuNode {
         kind: Kind = .group,
         isOn: Bool = false,
         detailText: String? = nil,
-        sortOrder: Int = 0,
         children: [DebugMenuNode] = [],
         isOnProvider: (() -> Bool)? = nil
     ) {
@@ -54,7 +52,6 @@ public final class DebugMenuNode {
         self.kind = kind
         self.isOn = isOn
         self.detailText = detailText
-        self.sortOrder = sortOrder
         self.children = children
         self.isOnProvider = isOnProvider
         self.searchKeyword = title.debugMenuSearchKeyword

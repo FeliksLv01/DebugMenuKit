@@ -6,7 +6,6 @@ public extension DebugMenuItem {
         _ title: String,
         identifier: String = UUID().uuidString,
         subtitle: String? = nil,
-        sortOrder: Int = 0,
         @DebugMenuBuilder children: () -> [DebugMenuNode]
     ) -> DebugMenuNode {
         DebugMenuNode(
@@ -14,7 +13,6 @@ public extension DebugMenuItem {
             identifier: identifier,
             kind: .group,
             detailText: subtitle,
-            sortOrder: sortOrder,
             children: children()
         )
     }
@@ -23,30 +21,26 @@ public extension DebugMenuItem {
         _ title: String,
         identifier: String = UUID().uuidString,
         subtitle: String? = nil,
-        sortOrder: Int = 0,
         action: @escaping (DebugMenuNode) -> Void
     ) -> DebugMenuNode {
         DebugMenuNode(
             title: title,
             identifier: identifier,
             kind: .action(action),
-            detailText: subtitle,
-            sortOrder: sortOrder
+            detailText: subtitle
         )
     }
 
     func DebugMenuInfo(
         _ title: String,
         identifier: String = UUID().uuidString,
-        subtitle: String? = nil,
-        sortOrder: Int = 0
+        subtitle: String? = nil
     ) -> DebugMenuNode {
         DebugMenuNode(
             title: title,
             identifier: identifier,
             kind: .info,
-            detailText: subtitle,
-            sortOrder: sortOrder
+            detailText: subtitle
         )
     }
 
@@ -55,7 +49,6 @@ public extension DebugMenuItem {
         identifier: String = UUID().uuidString,
         subtitle: String? = nil,
         isOn: @escaping () -> Bool,
-        sortOrder: Int = 0,
         action: @escaping (DebugMenuNode) -> Void
     ) -> DebugMenuNode {
         DebugMenuNode(
@@ -64,7 +57,6 @@ public extension DebugMenuItem {
             kind: .toggle(action),
             isOn: isOn(),
             detailText: subtitle,
-            sortOrder: sortOrder,
             isOnProvider: isOn
         )
     }
@@ -77,7 +69,6 @@ public extension DebugMenuItem {
         selected: @escaping () -> Set<Option>,
         title optionTitle: @escaping (Option) -> String,
         subtitle optionSubtitle: @escaping (Option) -> String? = { _ in nil },
-        sortOrder: Int = 0,
         onChange: @escaping (Set<Option>) -> Void
     ) -> DebugMenuNode {
         DebugMenuNode(
@@ -85,8 +76,7 @@ public extension DebugMenuItem {
             identifier: identifier,
             kind: .checkboxGroup,
             detailText: subtitle,
-            sortOrder: sortOrder,
-            children: options.enumerated().map { index, option in
+            children: options.map { option in
                 DebugMenuNode(
                     title: optionTitle(option),
                     identifier: "\(identifier).\(option)",
@@ -101,7 +91,6 @@ public extension DebugMenuItem {
                     },
                     isOn: selected().contains(option),
                     detailText: optionSubtitle(option),
-                    sortOrder: index,
                     isOnProvider: {
                         selected().contains(option)
                     }
@@ -118,7 +107,6 @@ public extension DebugMenuItem {
         selected: @escaping () -> Option,
         title optionTitle: @escaping (Option) -> String,
         subtitle optionSubtitle: @escaping (Option) -> String? = { _ in nil },
-        sortOrder: Int = 0,
         onChange: @escaping (Option) -> Void
     ) -> DebugMenuNode {
         DebugMenuNode(
@@ -126,8 +114,7 @@ public extension DebugMenuItem {
             identifier: identifier,
             kind: .selectionGroup,
             detailText: subtitle,
-            sortOrder: sortOrder,
-            children: options.enumerated().map { index, option in
+            children: options.map { option in
                 DebugMenuNode(
                     title: optionTitle(option),
                     identifier: "\(identifier).\(option)",
@@ -136,7 +123,6 @@ public extension DebugMenuItem {
                     },
                     isOn: selected() == option,
                     detailText: optionSubtitle(option),
-                    sortOrder: index,
                     isOnProvider: {
                         selected() == option
                     }

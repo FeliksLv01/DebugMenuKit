@@ -159,12 +159,6 @@ final class DebugAssistiveTouch {
                 parent.children.append(node)
             }
         }
-        parent.children.sort {
-            if $0.sortOrder != $1.sortOrder {
-                return $0.sortOrder < $1.sortOrder
-            }
-            return $0.title.localizedStandardCompare($1.title) == .orderedAscending
-        }
     }
 
     func triggerAction(identifier: String) -> Result<Void, DebugMenuControlError> {

@@ -9,6 +9,12 @@ final class DebugMenuEntryMacroTests: XCTestCase {
     ]
 
     func testDebugMenuEntryEmitsDiscoverySectionEntry() {
+        for module in ["AccountKit", "NetworkKit"] {
+            checkExpansion(module: module)
+        }
+    }
+
+    private func checkExpansion(module: String) {
         assertMacroExpansion(
             """
             @DebugMenuEntry
@@ -18,14 +24,23 @@ final class DebugMenuEntryMacroTests: XCTestCase {
             expandedSource: """
             struct DemoMenu: DebugMenuItem {
 
+                private enum _DebugMenuRegistration: DebugMenuKit._DebugMenuEntryMetadata {
+                    nonisolated static let sortKey = "\(module).DemoMenu"
+                    nonisolated static let fileID = #fileID
+                    nonisolated static var itemType: any DebugMenuKit.DebugMenuItem.Type {
+                        DemoMenu.self
+                    }
+                }
+
                 @section("__DATA_CONST,__debug_menu_kit")
                 @used
-                private static let _debug_menu_item: @convention(c) () -> UnsafeRawPointer = {
-                    unsafeBitCast(DemoMenu.self, to: UnsafeRawPointer.self)
+                private nonisolated static let _debug_menu_item: @convention(c) () -> UnsafeRawPointer = {
+                    unsafeBitCast(_DebugMenuRegistration.self, to: UnsafeRawPointer.self)
                 }
             }
             """,
-            macros: testMacros
+            macros: testMacros,
+            testModuleName: module
         )
     }
 }

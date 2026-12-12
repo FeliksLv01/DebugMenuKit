@@ -22,7 +22,6 @@ DebugMenuKit 是一个轻量级的 iOS 悬浮调试菜单库。各业务模块�
 
 使用 `@DebugMenuEntry` 的 target 需要在 Swift 编译参数中启用 `-enable-experimental-feature SymbolLinkageMarkers`。
 
-#
 ## 基本用法
 
 ```swift
@@ -54,7 +53,7 @@ struct NetworkDebugMenu: DebugMenuItem {
 DebugMenu.show()
 ```
 
-`show()` 会自动调用 `registerAll()`，发现所有带有 `@DebugMenuEntry` 的类型。需要按条件注册时，可以使用 `DebugMenu.register(NetworkDebugMenu.self)`。
+`show()` 会自动调用 `registerAll()`，在已加载的镜像中查找 `@DebugMenuEntry` 注册项，跳过 dyld 共享缓存。需要按条件注册时，可以使用 `DebugMenu.register(NetworkDebugMenu.self)`。
 
 ## 菜单节点
 
@@ -65,7 +64,14 @@ DebugMenu.show()
 - `DebugMenuSelection`：单选配置组。
 - `DebugMenuCheckboxGroup`：多选配置组。
 
-需要通过外部接口控制，或需要跨模块合并的菜单项，请使用稳定的 identifier。同一个 parent 下 identifier 相同的 group 会合并；其他重复 identifier 会由后注册的节点覆盖。
+## 0.1.0 菜单顺序与迁移
+
+移除调用中的 `sortOrder:` 参数。将同一入口下的节点按希望展示的顺序声明，单选和多选保留选项顺序。
+
+- `@DebugMenuEntry` 在编译时生成包含模块名、外层类型和菜单类型的排序键。自动注册前按键升序排列一次，同名私有类型按文件 ID 区分。修改标题或切换语言不会改变顺序。
+- 手动调用 `DebugMenu.register(_:)` 时按调用顺序追加。外部控制或跨模块合并需要稳定的 `identifier`。
+- 同一父节点下，相同 ID 的普通分组合并，后注册的子项追加到已有分组。其他同 ID 节点在原位置由后注册的节点替换。
+- 旧版宏生成的入口没有排序键，会在新入口之前按扫描顺序注册。请重新编译各模块以使用新排序规则。
 
 控制 API 返回 `Result`：
 
@@ -88,8 +94,6 @@ import DebugMenuKit
 
 `DebugMenu`、`DebugMenuItem`、`DebugMenuNode` 等主要公开 API 名称保持不变。
 
-
-
 ## License
 
 DebugMenuKit 使用 MIT License，详见 [LICENSE](LICENSE)。
@@ -98,13 +102,11 @@ English documentation: [README.md](README.md)
 
 ## 测试与发布
 
-采用标准 SwiftPM 包结构：`Package.swift`、`Sources/`、`Tests/`。仅支持 SwiftPM，宏从源码编译，历史版本保持不变。
-
-自动化脚本使用 Python 3.11+ 标准库、Xcode 和 xcbeautify，无需安装 Ruby 或 Python 第三方包。
+仅支持 SwiftPM，宏从源码编译。运行测试需要 Python 3.11+、Xcode、xcbeautify 和可用的 iOS 模拟器。
 
 ```sh
 python3 Scripts/test.py macros
 python3 Scripts/test.py ios
 ```
 
-GitHub Actions 在 PR、main 更新和版本 tag 时执行宿主宏测试及 iOS 包测试。运行时测试覆盖真实宏展开和自动注册/数据库断言。xcodebuild 使用 pipefail 和 xcbeautify；失败时也上传日志与 xcresults。数字版本 tag 的全部 CI 任务通过后才创建 GitHub Release。移除本地发布编排、CocoaPods 和预编译宏分发。
+GitHub Actions 在 macOS 上检查宏展开，在 iOS 模拟器上验证自动注册和菜单行为。测试日志和 xcresult 会作为构建产物保留。数字版本标签需通过两组测试才能创建 GitHub Release。
